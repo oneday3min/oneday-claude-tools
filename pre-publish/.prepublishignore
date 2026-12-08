@@ -1,0 +1,4 @@
+# intentional fake fixtures (fake phone number and key to show stage 3 working)
+examples/before.md
+# rule file: its example lists (fake client name, fake internal words) match themselves by design
+rules/privacy.json

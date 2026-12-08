@@ -1,0 +1,13 @@
+[project]
+name = "md-board-mcp"
+version = "0.1.0"
+description = "A tiny MCP server that lets an AI agent read and edit a single Markdown-table to-do board."
+requires-python = ">=3.10"
+dependencies = ["mcp>=1.20,<2"]
+license = { text = "MIT" }
+
+[project.scripts]
+md-board-mcp = "md_board_mcp:main"
+
+[tool.setuptools]
+py-modules = ["md_board_mcp"]

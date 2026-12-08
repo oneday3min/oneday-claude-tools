@@ -1,0 +1,222 @@
+{
+ "_doc": "Stage 3 rules. Put your own names in rules/privacy.local.json (git-ignored) as {\"lists\": {\"customer_names\": [...], ...}}; they are added to the lists below. Values below are fake examples. Rule keys: any (patterns on every line), line_has (only lines matching this), line_has_list (list words also count as line_has), unless (skip a match that matches), near_skip (skip if one of the 3 lines above matches), off_marker (document-wide off switch), doc_has_list (rule runs only if the document has a word from this list), doc_head_has (rule runs only if the head memo matches), body_any (patterns on body lines only), list (every word in the list is a pattern), allow_list (exact matches to ignore), flags 'i' = ignore case.",
+ "lists": {
+  "customer_names": [
+   "가나다랩",
+   "Example Client Co"
+  ],
+  "own_names": [
+   "예시상회"
+  ],
+  "internal_words": [
+   "internal.example.com",
+   "사내전용"
+  ],
+  "public_emails": [],
+  "sponsor_markers": [
+   "제공받아\\s*제작",
+   "#광고",
+   "#협찬",
+   "유료\\s*광고\\s*(?:포함|입니다|임)",
+   "협찬(?:을)?\\s*받아",
+   "제작비를\\s*(?:지원|제공)",
+   "#ad",
+   "#sponsored",
+   "paid\\s+partnership",
+   "sponsored\\s+by"
+  ]
+ },
+ "rules": [
+  {
+   "id": "SECRET",
+   "sev": "Critical",
+   "what": "API 키·토큰·비밀번호 / secret or password",
+   "flags": "i",
+   "any": [
+    "\\bsk-[A-Za-z0-9_-]{16,}",
+    "\\bghp_[A-Za-z0-9]{20,}",
+    "\\bgithub_pat_[A-Za-z0-9_]{20,}",
+    "\\bAKIA[0-9A-Z]{16}\\b",
+    "\\bxox[bp]-[A-Za-z0-9-]{10,}",
+    "\\bAIza[0-9A-Za-z_-]{35}\\b",
+    "-----BEGIN [A-Z ]*PRIVATE KEY-----",
+    "(?:비번|비밀번호|password|passwd|pw)\\s*[:：=]\\s*(?!\\*{3})\\S{4,}",
+    "(?:api[_-]?key|secret|access[_-]?token)\\s*[:=]\\s*['\\\"]?(?!\\*{3})[A-Za-z0-9_\\-]{16,}"
+   ]
+  },
+  {
+   "id": "PHONE",
+   "sev": "Critical",
+   "what": "휴대전화 번호 / mobile number",
+   "any": [
+    "(?<!\\d)01[016789][-. ]?\\d{3,4}[-. ]?\\d{4}(?!\\d)",
+    "\\+82[- ]?10[- ]?\\d{4}[- ]?\\d{4}(?!\\d)"
+   ]
+  },
+  {
+   "id": "RRN",
+   "sev": "Critical",
+   "what": "주민등록번호 꼴 / national ID number",
+   "any": [
+    "(?<!\\d)\\d{6}-[1-4]\\d{6}(?!\\d)"
+   ]
+  },
+  {
+   "id": "CARD",
+   "sev": "Critical",
+   "what": "카드번호 꼴 / card number",
+   "any": [
+    "(?<![\\d-])(?:\\d{4}[- ]){3}\\d{4}(?![\\d-])"
+   ]
+  },
+  {
+   "id": "ACCOUNT",
+   "sev": "Critical",
+   "what": "계좌번호 / bank account number",
+   "flags": "i",
+   "line_has": "(?:은행|계좌|예금주|뱅크|농협|국민|신한|우리|하나|카카오|토스|기업|\\bbank\\b|\\baccount\\s*(?:no|number)\\b|\\bIBAN\\b)",
+   "any": [
+    "(?<![\\d-])\\d{2,6}-\\d{2,6}-\\d{2,7}(?![\\d-])"
+   ],
+   "unless": [
+    "(?<!\\d)(?:19|20)\\d{2}-\\d{1,2}-\\d{1,2}(?!\\d)",
+    "(?<!\\d)01[016789]-\\d{3,4}-\\d{4}(?!\\d)"
+   ]
+  },
+  {
+   "id": "WALLET",
+   "sev": "Critical",
+   "what": "지갑 전체 주소 / full crypto wallet address",
+   "any": [
+    "\\b0x[0-9a-fA-F]{40}\\b",
+    "\\bbc1[a-z0-9]{25,59}\\b",
+    "\\bT[1-9A-HJ-NP-Za-km-z]{33}\\b"
+   ]
+  },
+  {
+   "id": "MONEY_CLUE",
+   "sev": "Critical",
+   "what": "내 자산 금액 단서(1인칭 + 돈) / own money figure",
+   "off_marker": "pre-publish:\\s*allow-money",
+   "line_has": "(?<![가-힣])(?:제가|제|내가|내|저희|저희가|우리|우리가)(?![가-힣])(?!\\s*(?:셈|계산|풀이|생각|기준|곱|더한|나눈))|\\b(?:[Mm]y|[Oo]ur)\\s+(?:balance|profit|profits|portfolio|wallet|account|earnings|income|revenue|salary|savings|position)\\b|\\bI\\s+(?:made|earned|lost|bought|sold|cashed)\\b",
+   "line_has_list": "own_names",
+   "any": [
+    "[+-]?\\d[\\d,]*(?:\\.\\d+)?\\s*(?:만\\s*)?(?:원|달러|USDT|USDC|USD|KRW)",
+    "\\$\\s?\\d[\\d,]*(?:\\.\\d+)?",
+    "[+-]\\d+(?:\\.\\d+)?\\s*%"
+   ]
+  },
+  {
+   "id": "MONEY_CLUE",
+   "sev": "Critical",
+   "what": "거래 기록 숫자(거래 낱말 + 정밀 금액·수량·%·초 단위 시각) / trade figures",
+   "off_marker": "pre-publish:\\s*allow-money",
+   "line_has": "(?:체결|매수|매도|평단|잔액|평가\\s*손익|평가\\s*금액|손익|수익률|수익\\s*[+-]|증거금|청산가|샀어|팔았|\\bfilled\\b|\\bentry\\s+price\\b|\\bP&?L\\b|\\bPnL\\b)",
+   "any": [
+    "(?:\\d{1,3}(?:,\\d{3})+|\\d{4,}|\\d+\\.\\d+)\\s*(?:만\\s*)?(?:원|달러|USDT|USDC|USD|KRW)",
+    "\\$\\s?(?:\\d{1,3}(?:,\\d{3})+|\\d{4,}|\\d+\\.\\d+)",
+    "(?:\\d{1,3}(?:,\\d{3})+|\\d{4,}|\\d+\\.\\d+)\\s*개(?![월년])",
+    "[+-]\\d+(?:\\.\\d+)?\\s*%",
+    "\\d{1,2}:\\d{2}:\\d{2}",
+    "체결\\s*시각\\s*\\d{1,2}:\\d{2}"
+   ],
+   "near_skip": "예시|예를\\s*들어|가정|가령|(?i:for\\s+example|e\\.g\\.|hypothetical)"
+  },
+  {
+   "id": "CUSTOMER",
+   "sev": "Major",
+   "what": "고객사·담당자 이름(목록) / client name",
+   "list": "customer_names"
+  },
+  {
+   "id": "SPONSOR_NEG",
+   "sev": "Major",
+   "what": "협찬 글 부정 표현 / negative words in a sponsored post",
+   "flags": "i",
+   "doc_has_list": "sponsor_markers",
+   "any": [
+    "느리|느림|느려|실망|별로|아쉬|버그|오류|덜\\s*따|불편|비싸|최악|\\bslow\\b|disappoint|\\bbuggy\\b|overpriced|clunky"
+   ]
+  },
+  {
+   "id": "SPONSOR_MEASURE",
+   "sev": "Major",
+   "what": "협찬 글 직접 잰 숫자(공식 표기만) / own measurements in a sponsored post",
+   "flags": "i",
+   "doc_has_list": "sponsor_markers",
+   "any": [
+    "(?:직접|실제로?|우리가|제가)\\s*(?:재|측정|돌려|세어)[^\\n]{0,30}?\\d",
+    "\\b(?:I|we)\\s+(?:measured|timed|benchmarked)\\b[^\\n]{0,40}?\\d"
+   ]
+  },
+  {
+   "id": "INTERNAL_PATH",
+   "sev": "Major",
+   "what": "로컬 경로·내부 이름 / local path or internal name",
+   "flags": "i",
+   "any": [
+    "[A-Za-z]:\\\\Users\\\\",
+    "[A-Za-z]:/Users/",
+    "/Users/[^/\\s]+/",
+    "/home/[^/\\s]+/"
+   ],
+   "list": "internal_words"
+  },
+  {
+   "id": "EMAIL",
+   "sev": "Major",
+   "what": "개인 메일 주소(무료 메일) / personal e-mail",
+   "flags": "i",
+   "any": [
+    "[A-Za-z0-9._%+-]+@(?:gmail|naver|daum|hanmail|kakao|outlook|hotmail|yahoo|icloud|nate|proton(?:mail)?)\\.[A-Za-z.]{2,}"
+   ],
+   "allow_list": "public_emails"
+  },
+  {
+   "id": "EMAIL_ORG",
+   "sev": "Minor",
+   "what": "회사·기관 메일(공식 문의면 public_emails에) / organization e-mail",
+   "flags": "i",
+   "any": [
+    "[A-Za-z0-9._%+-]+@(?!(?:gmail|naver|daum|hanmail|kakao|outlook|hotmail|yahoo|icloud|nate|proton(?:mail)?)\\.)[A-Za-z0-9.-]+\\.[A-Za-z]{2,}"
+   ],
+   "allow_list": "public_emails"
+  },
+  {
+   "id": "PRIVATE_IP",
+   "sev": "Minor",
+   "what": "사설 IP 주소 / private IP address",
+   "any": [
+    "(?<![\\d.])(?:10\\.\\d{1,3}|192\\.168|172\\.(?:1[6-9]|2\\d|3[01]))\\.\\d{1,3}\\.\\d{1,3}(?![\\d.])"
+   ]
+  },
+  {
+   "id": "REF_LINK",
+   "sev": "Minor",
+   "what": "추천코드 링크 / referral link",
+   "flags": "i",
+   "any": [
+    "[?&](?:ref|referral|invite|inviter|code)="
+   ]
+  },
+  {
+   "id": "TRACKING",
+   "sev": "Minor",
+   "what": "추적 파라미터 / tracking parameter",
+   "flags": "i",
+   "any": [
+    "[?&](?:utm_[a-z]+|fbclid|gclid)="
+   ]
+  },
+  {
+   "id": "RELATIVE_DATE",
+   "sev": "Minor",
+   "what": "예약 글의 상대 날짜(게시일이 밀리면 틀림) / relative date in a scheduled post",
+   "doc_head_has": "예약|(?i:scheduled)",
+   "body_any": [
+    "(?<![가-힣])(?:오늘|내일|어제|모레|이번\\s*주|다음\\s*주|지난주)(?![가-힣])",
+    "(?i)\\b(?:today|tomorrow|yesterday|this\\s+week|next\\s+week)\\b"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,3 @@
+# intentional fake fixtures and rule lists (they match themselves by design)
+pre-publish/examples/before.md
+pre-publish/rules/privacy.json

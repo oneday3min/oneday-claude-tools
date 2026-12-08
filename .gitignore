@@ -1,0 +1,8 @@
+*.pyc
+.board-*.tmp
+.private_words
+.pytest_cache/
+.venv/
+__pycache__/
+logs/
+rules/*.local.json

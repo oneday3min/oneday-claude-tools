@@ -1,0 +1,11 @@
+[project]
+name = "pre-publish"
+version = "0.1.0"
+description = "A Claude skill that checks a draft before publishing: draft shape, AI-sounding prose, personal data and secrets, formatting and repeated endings."
+requires-python = ">=3.10"
+dependencies = []
+license = { text = "MIT" }
+readme = "README.md"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
